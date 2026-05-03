@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHOOT FOR BRAIN ROTS 🧠💥</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap');
+
+  :root {
+    --neon-green: #39ff14;
+    --hot-pink: #ff2d78;
+    --sigma-purple: #b400ff;
+    --rizz-yellow: #ffe600;
+    --ohio-orange: #ff6a00;
+    --bg: #0a0a0f;
+    --panel: #12121a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Bangers', cursive;
+    color: white;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #gameWrapper {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: rgba(0,0,0,0.75);
+    border-bottom: 2px solid var(--hot-pink);
+    z-index: 20;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  #hud .hud-item {
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+  }
+
+  #hud .hud-item span { color: var(--rizz-yellow); }
+
+  #healthBar {
+    width: 150px;
+    height: 14px;
+    background: #333;
+    border: 2px solid var(--hot-pink);
+    border-radius: 4px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  #healthFill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff2d78, #ff6a00);
+    transition: width 0.2s;
+    width: 100%;
+  }
+
+  #canvas {
+    display: block;
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    background: rgba(0,0,0,0.88);
+    gap: 18px;
+  }
+  .screen.hidden { display: none; }
+
+  .screen h1 {
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    color: var(--rizz-yellow);
+    text-shadow: 0 0 20px var(--ohio-orange), 4px 4px 0 var(--hot-pink);
+    text-align: center;
+    animation: titlePulse 1s infinite alternate;
+  }
+  @keyframes titlePulse {
+    from { transform: scale(1) rotate(-1deg); }
+    to   { transform: scale(1.04) rotate(1deg); }
+  }
+
+  .screen p {
+    font-family: 'Comic Neue', cursive;
+    font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+    color: var(--neon-green);
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.6;
+    padding: 0 16px;
+  }
+
+  .btn {
+    font-family: 'Bangers', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 2px;
+    padding: 12px 40px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: var(--hot-pink);
+    color: white;
+    box-shadow: 0 0 20px var(--hot-pink);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn:hover { transform: scale(1.06); box-shadow: 0 0 36px var(--hot-pink); }
+  .btn:active { transform: scale(0.96); }
+  .btn.green { background: var(--neon-green); color: #000; box-shadow: 0 0 20px var(--neon-green); }
+  .btn.green:hover { box-shadow: 0 0 36px var(--neon-green); }
+
+  #gunSelect {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 600px;
+  }
+  .gunBtn {
+    font-family: 'Bangers', cursive;
+    font-size: 1.1rem;
+    padding: 8px 18px;
+    border: 2px solid var(--sigma-purple);
+    background: rgba(180,0,255,0.15);
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .gunBtn:hover, .gunBtn.selected {
+    background: var(--sigma-purple);
+    box-shadow: 0 0 16px var(--sigma-purple);
+    transform: scale(1.05);
+  }
+
+  #waveAnnounce {
+    position: absolute;
+    top: 55px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 2.5rem;
+    color: var(--rizz-yellow);
+    text-shadow: 0 0 12px var(--ohio-orange);
+    z-index: 25;
+    pointer-events: none;
+    animation: fadeUpOut 2.5s forwards;
+    white-space: nowrap;
+  }
+  @keyframes fadeUpOut {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+  }
+
+  #floatTexts {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 22;
+    overflow: hidden;
+  }
+  .floatText {
+    position: absolute;
+    font-family: 'Bangers', cursive;
+    font-size: 1.3rem;
+    pointer-events: none;
+    animation: floatUp 1.1s forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+<div id="gameWrapper">
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-item">❤️ <div id="healthBar"><div id="healthFill"></div></div></div>
+    <div class="hud-item">🧠 SCORE: <span id="scoreDisplay">0</span></div>
+    <div class="hud-item">🔫 GUN: <span id="gunDisplay">Sigma Pistol</span></div>
+    <div class="hud-item">💥 AMMO: <span id="ammoDisplay">∞</span></div>
+    <div class="hud-item">🌊 WAVE: <span id="waveDisplay">1</span></div>
+    <div class="hud-item">☠️ KILLS: <span id="killDisplay">0</span></div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <!-- Float texts layer -->
+  <div id="floatTexts"></div>
+
+  <!-- TITLE SCREEN -->
+  <div class="screen" id="titleScreen">
+    <h1>🧠 SHOOT FOR<br>BRAIN ROTS 💥</h1>
+    <p>Skibidi enemies are invading Ohio! Rizz them into oblivion before they cook your brain cells fr fr no cap!</p>
+    <div style="text-align:center; color: var(--ohio-orange); font-family:'Comic Neue',cursive; font-size:1rem;">
+      🕹️ WASD / Arrow Keys = Move &nbsp;|&nbsp; Mouse = Aim &nbsp;|&nbsp; Click = Shoot<br>
+      1-4 = Switch Guns &nbsp;|&nbsp; ESC = Pause
+    </div>
+    <div id="gunSelect">
+      <div class="gunBtn selected" data-gun="0">🔫 Sigma Pistol<br><small>Classic, infinite</small></div>
+      <div class="gunBtn" data-gun="1">🍑 Gyatt Shotgun<br><small>Spread, up close</small></div>
+      <div class="gunBtn" data-gun="2">⚡ Rizz Railgun<br><small>Pierce through all</small></div>
+      <div class="gunBtn" data-gun="3">🌀 Ohio Spiral<br><small>Spins bullets around</small></div>
+    </div>
+    <button class="btn green" id="startBtn">🚀 NO CAP LET'S GO</button>
+  </div>
+
+  <!-- PAUSE SCREEN -->
+  <div class="screen hidden" id="pauseScreen">
+    <h1>⏸ PAUSED</h1>
+    <p>Touch grass? Or keep cooking? The choice is yours bestie.</p>
+    <button class="btn" id="resumeBtn">▶ RESUME FR</button>
+    <button class="btn" id="pauseMenuBtn" style="background:#555; box-shadow:none;">🏠 MAIN MENU</button>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div class="screen hidden" id="gameOverScreen">
+    <h1>💀 OHIO GOT YOU</h1>
+    <p id="goMsg">Your brain: cooked. Your score: mid.</p>
+    <button class="btn green" id="retryBtn">🔄 RIZZ AGAIN</button>
+    <button class="btn" id="goMenuBtn" style="background:#555; box-shadow:none;">🏠 MAIN MENU</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  GAME ENGINE
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const HUD_H = 44;
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight - HUD_H;
+}
+resize();
+window.addEventListener('resize', () => { resize(); if (game) game.onResize(); });
+
+// ─── GUNS ───
+const GUNS = [
+  {
+    name: 'Sigma Pistol',
+    emoji: '🔫',
+    color: '#39ff14',
+    damage: 20,
+    speed: 11,
+    cooldown: 180,  // ms
+    spread: 0,
+    pellets: 1,
+    pierce: false,
+    ammo: Infinity,
+    spiralMode: false,
+    desc: 'Reliable. Based. Infinite ammo. The OG sigma grindset.'
+  },
+  {
+    name: 'Gyatt Shotgun',
+    emoji: '🍑',
+    color: '#ff6a00',
+    damage: 14,
+    speed: 9,
+    cooldown: 700,
+    spread: 0.38,
+    pellets: 7,
+    pierce: false,
+    ammo: Infinity,
+    spiralMode: false,
+    desc: 'Seven pellets of pure yap. Close range, big rizz.'
+  },
+  {
+    name: 'Rizz Railgun',
+    emoji: '⚡',
+    color: '#ffe600',
+    damage: 60,
+    speed: 20,
+    cooldown: 900,
+    spread: 0,
+    pellets: 1,
+    pierce: true,
+    ammo: Infinity,
+    spiralMode: false,
+    desc: 'Pierces every enemy in a line. Unmatched sigma energy.'
+  },
+  {
+    name: 'Ohio Spiral',
+    emoji: '🌀',
+    color: '#b400ff',
+    damage: 12,
+    speed: 7,
+    cooldown: 120,
+    spread: 0,
+    pellets: 1,
+    pierce: false,
+    ammo: Infinity,
+    spiralMode: true,
+    desc: 'Bullets spiral outward. Ohio is not real. Are you?'
+  }
+];
+
+// ─── TERRAINS ───
+const TERRAINS = [
+  {
+    name: 'Skibidi Toilet Swamp',
+    emoji: '🚽',
+    bgColor: '#0d1a0d',
+    floorColor: '#1a2e1a',
+    accentColor: '#39ff14',
+    obstacles: 'toilets',
+    fogColor: 'rgba(0,80,0,0.18)',
+    music: '🎵 skibidi dop dop'
+  },
+  {
+    name: 'Ohio Cornfield',
+    emoji: '🌽',
+    bgColor: '#1a1200',
+    floorColor: '#2a1e00',
+    accentColor: '#ffe600',
+    obstacles: 'corn',
+    fogColor: 'rgba(255,200,0,0.1)',
+    music: '🎵 ohio rizz anthem'
+  },
+  {
+    name: 'Sigma Cave',
+    emoji: '🗿',
+    bgColor: '#0f0f0f',
+    floorColor: '#1a1a1a',
+    accentColor: '#b400ff',
+    obstacles: 'rocks',
+    fogColor: 'rgba(180,0,255,0.1)',
+    music: '🎵 phonk grindset'
+  },
+  {
+    name: 'W Rizz Beach',
+    emoji: '🏖️',
+    bgColor: '#001a2e',
+    floorColor: '#c8a84b',
+    accentColor: '#ff2d78',
+    obstacles: 'umbrellas',
+    fogColor: 'rgba(0,150,255,0.1)',
+    music: '🎵 beach rizz vibes'
+  }
+];
+
+// ─── ENEMIES ───
+const ENEMY_TYPES = [
+  { name: 'Skibidi Zombie', emoji: '🚽', color: '#2ecc71', hp: 40,  speed: 1.2, score: 10, size: 18, dmg: 8  },
+  { name: 'NPC Bot',        emoji: '🤖', color: '#3498db', hp: 60,  speed: 1.0, score: 15, size: 20, dmg: 10 },
+  { name: 'Ohio Cryptid',   emoji: '👁️', color: '#9b59b6', hp: 80,  speed: 0.9, score: 20, size: 22, dmg: 14 },
+  { name: 'Sigma Chad',     emoji: '🗿', color: '#e74c3c', hp: 120, speed: 0.7, score: 30, size: 24, dmg: 18 },
+  { name: 'Rizz Demon',     emoji: '😈', color: '#ff2d78', hp: 200, speed: 1.4, score: 50, size: 28, dmg: 22 },
+  { name: 'Fanum Tax Boss', emoji: '💰', color: '#ffe600', hp: 500, speed: 0.6, score: 150,size: 40, dmg: 30 },
+];
+
+// ─── BRAINROT QUIPS ───
+const KILL_QUIPS = [
+  'NO CAP!', 'BUSSIN!', 'W RIZZ!', 'SIGMA!', 'COOKED!',
+  'SLAY!', 'OHIO MOMENT', 'SKIBIDI!', 'FR FR!', 'GYATT!',
+  'RATIO!', 'L + BOZO', 'TOUCH GRASS', 'LOWKEY MID', 'ATE THAT'
+];
+
+// ─────────────────────────────────────────────
+//  MAIN GAME CLASS
+// ─────────────────────────────────────────────
+class Game {
+  constructor() {
+    this.running = false;
+    this.paused  = false;
+    this.score   = 0;
+    this.wave    = 1;
+    this.kills   = 0;
+    this.player  = null;
+    this.bullets = [];
+    this.enemies = [];
+    this.obstacles = [];
+    this.particles = [];
+    this.selectedGunIdx = 0;
+    this.terrain = TERRAINS[0];
+    this.spawnTimer = 0;
+    this.waveEnemiesLeft = 0;
+    this.waveTransition = false;
+    this.lastTime = 0;
+    this.spiralAngle = 0;
+    this.camX = 0;
+    this.camY = 0;
+    this.WORLD_W = 1600;
+    this.WORLD_H = 1200;
+  }
+
+  onResize() {
+    if (this.player) this.updateCamera();
+  }
+
+  start(gunIdx) {
+    this.selectedGunIdx = gunIdx;
+    this.score  = 0;
+    this.wave   = 1;
+    this.kills  = 0;
+    this.bullets = [];
+    this.enemies = [];
+    this.particles = [];
+    this.spiralAngle = 0;
+    this.terrain = TERRAINS[Math.floor(Math.random() * TERRAINS.length)];
+
+    this.player = {
+      x: this.WORLD_W / 2,
+      y: this.WORLD_H / 2,
+      radius: 14,
+      speed: 3.2,
+      hp: 100,
+      maxHp: 100,
+      gunIdx: gunIdx,
+      shootCooldown: 0,
+      invincible: 0,
+      angle: 0,
+    };
+
+    this.generateObstacles();
+    this.startWave();
+    this.updateHUD();
+    this.running = true;
+    this.paused = false;
+    this.lastTime = performance.now();
+    requestAnimationFrame(t => this.loop(t));
+  }
+
+  generateObstacles() {
+    this.obstacles = [];
+    const count = 20 + this.wave * 2;
+    for (let i = 0; i < count; i++) {
+      let ox, oy, attempts = 0;
+      do {
+        ox = 60 + Math.random() * (this.WORLD_W - 120);
+        oy = 60 + Math.random() * (this.WORLD_H - 120);
+        attempts++;
+      } while (attempts < 20 && Math.hypot(ox - this.WORLD_W/2, oy - this.WORLD_H/2) < 160);
+      this.obstacles.push({ x: ox, y: oy, r: 20 + Math.random() * 18 });
+    }
+  }
+
+  startWave() {
+    const count = 5 + this.wave * 3;
+    this.waveEnemiesLeft = count;
+    this.waveTransition  = false;
+    this.spawnTimer = 0;
+    showWaveAnnounce(`🌊 WAVE ${this.wave} - ${count} ENEMIES INCOMING!`);
+    this.terrain = TERRAINS[(this.wave - 1) % TERRAINS.length];
+  }
+
+  spawnEnemy() {
+    if (this.waveEnemiesLeft <= 0) return;
+    // Boss every 5 waves
+    const isBoss = this.wave % 5 === 0 && this.waveEnemiesLeft === 1;
+    const typePool = isBoss ? [ENEMY_TYPES[5]] :
+      ENEMY_TYPES.slice(0, Math.min(5, 1 + Math.floor(this.wave / 2)));
+    const type = typePool[Math.floor(Math.random() * typePool.length)];
+
+    // Spawn at edge of world
+    let ex, ey;
+    const side = Math.floor(Math.random() * 4);
+    if (side === 0) { ex = Math.random() * this.WORLD_W; ey = 0; }
+    else if (side === 1) { ex = this.WORLD_W; ey = Math.random() * this.WORLD_H; }
+    else if (side === 2) { ex = Math.random() * this.WORLD_W; ey = this.WORLD_H; }
+    else { ex = 0; ey = Math.random() * this.WORLD_H; }
+
+    const scaledHp = type.hp * (1 + this.wave * 0.15);
+    this.enemies.push({
+      x: ex, y: ey,
+      radius: type.size,
+      hp: scaledHp,
+      maxHp: scaledHp,
+      speed: type.speed * (1 + this.wave * 0.04),
+      score: type.score,
+      dmg: type.dmg,
+      color: type.color,
+      emoji: type.emoji,
+      name: type.name,
+      isBoss,
+      angle: 0,
+      wobble: Math.random() * Math.PI * 2,
+    });
+    this.waveEnemiesLeft--;
+  }
+
+  shoot(mx, my) {
+    const p = this.player;
+    const gun = GUNS[p.gunIdx];
+    if (p.shootCooldown > 0) return;
+    p.shootCooldown = gun.cooldown;
+
+    const worldMx = mx + this.camX;
+    const worldMy = my + this.camY;
+    const baseAngle = Math.atan2(worldMy - p.y, worldMx - p.x);
+
+    for (let i = 0; i < gun.pellets; i++) {
+      let angle = baseAngle;
+      if (gun.spiralMode) {
+        angle = this.spiralAngle + (i / gun.pellets) * Math.PI * 2;
+        this.spiralAngle += 0.25;
+      } else if (gun.spread > 0) {
+        angle += (Math.random() - 0.5) * gun.spread;
+      }
+
+      this.bullets.push({
+        x: p.x + Math.cos(angle) * (p.radius + 4),
+        y: p.y + Math.sin(angle) * (p.radius + 4),
+        vx: Math.cos(angle) * gun.speed,
+        vy: Math.sin(angle) * gun.speed,
+        damage: gun.damage,
+        color: gun.color,
+        pierce: gun.pierce,
+        hitList: new Set(),
+        life: 1,
+        radius: 5,
+      });
+    }
+  }
+
+  loop(now) {
+    if (!this.running) return;
+    if (this.paused) { this.lastTime = now; requestAnimationFrame(t => this.loop(t)); return; }
+
+    const dt = Math.min(now - this.lastTime, 50);
+    this.lastTime = now;
+
+    this.update(dt);
+    this.draw();
+    this.updateHUD();
+
+    requestAnimationFrame(t => this.loop(t));
+  }
+
+  update(dt) {
+    const p = this.player;
+    const spd = p.speed;
+
+    // Movement
+    let dx = 0, dy = 0;
+    if (keys['ArrowLeft']  || keys['a']) dx -= spd;
+    if (keys['ArrowRight'] || keys['d']) dx += spd;
+    if (keys['ArrowUp']    || keys['w']) dy -= spd;
+    if (keys['ArrowDown']  || keys['s']) dy += spd;
+    if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+
+    let nx = p.x + dx, ny = p.y + dy;
+
+    // World clamp
+    nx = Math.max(p.radius, Math.min(this.WORLD_W - p.radius, nx));
+    ny = Math.max(p.radius, Math.min(this.WORLD_H - p.radius, ny));
+
+    // Obstacle collision
+    for (const o of this.obstacles) {
+      const dist = Math.hypot(nx - o.x, ny - o.y);
+      if (dist < p.radius + o.r) {
+        const ang = Math.atan2(ny - o.y, nx - o.x);
+        nx = o.x + Math.cos(ang) * (p.radius + o.r + 1);
+        ny = o.y + Math.sin(ang) * (p.radius + o.r + 1);
+      }
+    }
+    p.x = nx; p.y = ny;
+
+    // Aim angle
+    p.angle = Math.atan2(mouse.y + this.camY - p.y, mouse.x + this.camX - p.x);
+
+    // Auto shoot if mouse held
+    if (mouse.down) this.shoot(mouse.x, mouse.y);
+    if (p.shootCooldown > 0) p.shootCooldown -= dt;
+    if (p.invincible > 0) p.invincible -= dt;
+
+    // Bullets
+    this.bullets = this.bullets.filter(b => {
+      b.x += b.vx;
+      b.y += b.vy;
+      b.life -= 0.008;
+      if (b.life <= 0) return false;
+      if (b.x < 0 || b.x > this.WORLD_W || b.y < 0 || b.y > this.WORLD_H) return false;
+
+      // Obstacle collision
+      for (const o of this.obstacles) {
+        if (Math.hypot(b.x - o.x, b.y - o.y) < b.radius + o.r) return false;
+      }
+
+      // Enemy hit
+      let dead = false;
+      for (const e of this.enemies) {
+        if (b.hitList.has(e)) continue;
+        if (Math.hypot(b.x - e.x, b.y - e.y) < b.radius + e.radius) {
+          e.hp -= b.damage;
+          b.hitList.add(e);
+          this.spawnParticle(b.x, b.y, e.color);
+          const quip = KILL_QUIPS[Math.floor(Math.random() * KILL_QUIPS.length)];
+          if (e.hp <= 0) showFloatText(b.x - this.camX, b.y - this.camY, quip, '#ffe600');
+          if (!b.pierce) { dead = true; break; }
+        }
+      }
+      if (dead) return false;
+      return true;
+    });
+
+    // Enemies
+    this.enemies = this.enemies.filter(e => {
+      if (e.hp <= 0) {
+        this.score += e.score * this.wave;
+        this.kills++;
+        this.spawnBurst(e.x, e.y, e.color, 12);
+        return false;
+      }
+
+      // Move toward player
+      const ang = Math.atan2(p.y - e.y, p.x - e.x);
+      e.wobble += 0.04;
+      let ex = e.x + Math.cos(ang) * e.speed + Math.cos(e.wobble) * 0.3;
+      let ey = e.y + Math.sin(ang) * e.speed + Math.sin(e.wobble) * 0.3;
+
+      // Obstacle push
+      for (const o of this.obstacles) {
+        const dist = Math.hypot(ex - o.x, ey - o.y);
+        if (dist < e.radius + o.r) {
+          const oa = Math.atan2(ey - o.y, ex - o.x);
+          ex = o.x + Math.cos(oa) * (e.radius + o.r + 1);
+          ey = o.y + Math.sin(oa) * (e.radius + o.r + 1);
+        }
+      }
+
+      // World clamp
+      ex = Math.max(e.radius, Math.min(this.WORLD_W - e.radius, ex));
+      ey = Math.max(e.radius, Math.min(this.WORLD_H - e.radius, ey));
+      e.x = ex; e.y = ey;
+      e.angle = ang;
+
+      // Hit player
+      if (p.invincible <= 0 && Math.hypot(e.x - p.x, e.y - p.y) < e.radius + p.radius) {
+        p.hp -= e.dmg * (dt / 400);
+        p.invincible = 300;
+        if (p.hp <= 0) { this.gameOver(); }
+      }
+      return true;
+    });
+
+    // Particles
+    this.particles = this.particles.filter(pt => {
+      pt.x += pt.vx; pt.y += pt.vy;
+      pt.vy += 0.05;
+      pt.life -= 0.025;
+      return pt.life > 0;
+    });
+
+    // Spawn enemies
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0 && this.waveEnemiesLeft > 0) {
+      this.spawnEnemy();
+      this.spawnTimer = Math.max(400, 1200 - this.wave * 50);
+    }
+
+    // Wave complete?
+    if (!this.waveTransition && this.waveEnemiesLeft === 0 && this.enemies.length === 0) {
+      this.waveTransition = true;
+      setTimeout(() => {
+        this.wave++;
+        this.generateObstacles();
+        this.startWave();
+      }, 2500);
+    }
+
+    this.updateCamera();
+  }
+
+  updateCamera() {
+    const cw = canvas.width, ch = canvas.height;
+    this.camX = Math.max(0, Math.min(this.WORLD_W - cw, this.player.x - cw / 2));
+    this.camY = Math.max(0, Math.min(this.WORLD_H - ch, this.player.y - ch / 2));
+  }
+
+  // ─── DRAW ───
+  draw() {
+    const cx = this.camX, cy = this.camY;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Floor
+    ctx.fillStyle = this.terrain.floorColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Grid
+    ctx.strokeStyle = this.terrain.accentColor + '22';
+    ctx.lineWidth = 1;
+    const gs = 80;
+    for (let gx = -cx % gs; gx < canvas.width; gx += gs) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+    }
+    for (let gy = -cy % gs; gy < canvas.height; gy += gs) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+    }
+
+    // World border
+    ctx.strokeStyle = this.terrain.accentColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-cx, -cy, this.WORLD_W, this.WORLD_H);
+
+    // Obstacles
+    for (const o of this.obstacles) {
+      const sx = o.x - cx, sy = o.y - cy;
+      ctx.save();
+      ctx.translate(sx, sy);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, o.r);
+      grad.addColorStop(0, this.terrain.accentColor + 'aa');
+      grad.addColorStop(1, this.terrain.accentColor + '22');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'white';
+      ctx.font = `${o.r * 1.1}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.terrain.emoji, 0, 2);
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of this.particles) {
+      ctx.save();
+      ctx.globalAlpha = pt.life;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x - cx, pt.y - cy, pt.size * pt.life, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Bullets
+    for (const b of this.bullets) {
+      const gun = GUNS[this.player.gunIdx];
+      ctx.save();
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = b.color;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(b.x - cx, b.y - cy, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Enemies
+    for (const e of this.enemies) {
+      const sx = e.x - cx, sy = e.y - cy;
+      if (sx < -60 || sx > canvas.width + 60 || sy < -60 || sy > canvas.height + 60) continue;
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      // Boss glow
+      if (e.isBoss) {
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = e.color;
+      }
+
+      // Body
+      ctx.fillStyle = e.color + 'aa';
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Emoji
+      ctx.font = `${e.radius * 1.3}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowBlur = 0;
+      ctx.fillText(e.emoji, 0, 2);
+
+      // HP bar
+      const barW = e.radius * 2.4;
+      const hpPct = e.hp / e.maxHp;
+      ctx.fillStyle = '#333';
+      ctx.fillRect(-barW/2, -e.radius - 10, barW, 5);
+      ctx.fillStyle = hpPct > 0.5 ? '#2ecc71' : hpPct > 0.25 ? '#f39c12' : '#e74c3c';
+      ctx.fillRect(-barW/2, -e.radius - 10, barW * hpPct, 5);
+      ctx.restore();
+    }
+
+    // Player
+    const p = this.player;
+    const px = p.x - cx, py = p.y - cy;
+    ctx.save();
+    ctx.translate(px, py);
+    if (p.invincible > 0 && Math.floor(p.invincible / 60) % 2 === 0) {
+      ctx.globalAlpha = 0.4;
+    }
+    // Shadow
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = GUNS[p.gunIdx].color;
+    ctx.fillStyle = GUNS[p.gunIdx].color + '55';
+    ctx.beginPath();
+    ctx.arc(0, 0, p.radius + 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Body
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+    // Face
+    ctx.font = `${p.radius * 1.6}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowBlur = 0;
+    ctx.fillText('😤', 0, 2);
+    // Gun barrel
+    ctx.rotate(p.angle);
+    ctx.fillStyle = GUNS[p.gunIdx].color;
+    ctx.shadowColor = GUNS[p.gunIdx].color;
+    ctx.shadowBlur = 8;
+    ctx.fillRect(p.radius - 2, -3, 14, 6);
+    ctx.restore();
+
+    // Fog overlay
+    ctx.fillStyle = this.terrain.fogColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Arrow pointing to nearest enemy (off screen)
+    this.drawEnemyArrows(cx, cy);
+  }
+
+  drawEnemyArrows(cx, cy) {
+    const p = this.player;
+    for (const e of this.enemies) {
+      const sx = e.x - cx, sy = e.y - cy;
+      const onScreen = sx > 0 && sx < canvas.width && sy > 0 && sy < canvas.height;
+      if (onScreen) continue;
+      const ang = Math.atan2(sy - canvas.height/2, sx - canvas.width/2);
+      const ax = canvas.width/2 + Math.cos(ang) * (Math.min(canvas.width, canvas.height)/2 - 30);
+      const ay = canvas.height/2 + Math.sin(ang) * (Math.min(canvas.width, canvas.height)/2 - 30);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = e.color;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-8, -7);
+      ctx.lineTo(-8, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  spawnParticle(x, y, color) {
+    for (let i = 0; i < 4; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      this.particles.push({
+        x, y,
+        vx: Math.cos(ang) * (1 + Math.random() * 3),
+        vy: Math.sin(ang) * (1 + Math.random() * 3),
+        color,
+        size: 4 + Math.random() * 4,
+        life: 1,
+      });
+    }
+  }
+
+  spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      this.particles.push({
+        x, y,
+        vx: Math.cos(ang) * (2 + Math.random() * 4),
+        vy: Math.sin(ang) * (2 + Math.random() * 4),
+        color,
+        size: 6 + Math.random() * 6,
+        life: 1,
+      });
+    }
+  }
+
+  updateHUD() {
+    const p = this.player;
+    document.getElementById('scoreDisplay').textContent = this.score;
+    document.getElementById('gunDisplay').textContent   = GUNS[p.gunIdx].name;
+    document.getElementById('ammoDisplay').textContent  = '∞';
+    document.getElementById('waveDisplay').textContent  = this.wave;
+    document.getElementById('killDisplay').textContent  = this.kills;
+    const pct = Math.max(0, (p.hp / p.maxHp) * 100);
+    document.getElementById('healthFill').style.width = pct + '%';
+  }
+
+  gameOver() {
+    this.running = false;
+    const msgs = [
+      `Your score: ${this.score}. Fr fr that's kinda mid.`,
+      `${this.kills} kills. Ratio'd by Ohio.`,
+      `Wave ${this.wave} done cooked you. Skill issue bestie.`,
+      `Score: ${this.score}. Even Fanum Tax wouldn't steal that.`,
+    ];
+    document.getElementById('goMsg').textContent = msgs[Math.floor(Math.random() * msgs.length)];
+    showScreen('gameOverScreen');
+  }
+}
+
+// ─────────────────────────────────────────────
+//  INPUT
+// ─────────────────────────────────────────────
+const keys  = {};
+const mouse = { x: 0, y: 0, down: false };
+
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === 'Escape' && game && game.running) {
+    game.paused = !game.paused;
+    showScreen(game.paused ? 'pauseScreen' : null);
+  }
+  // Gun switch
+  if (game && game.player) {
+    if (e.key === '1') game.player.gunIdx = 0;
+    if (e.key === '2') game.player.gunIdx = 1;
+    if (e.key === '3') game.player.gunIdx = 2;
+    if (e.key === '4') game.player.gunIdx = 3;
+  }
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left;
+  mouse.y = e.clientY - r.top;
+});
+canvas.addEventListener('mousedown', e => {
+  mouse.down = true;
+  if (game && game.running && !game.paused) game.shoot(mouse.x, mouse.y);
+});
+canvas.addEventListener('mouseup',   () => { mouse.down = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// Touch
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const r = canvas.getBoundingClientRect();
+  mouse.x = t.clientX - r.left;
+  mouse.y = t.clientY - r.top;
+}, { passive: false });
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  mouse.down = true;
+  const t = e.touches[0];
+  const r = canvas.getBoundingClientRect();
+  mouse.x = t.clientX - r.left;
+  mouse.y = t.clientY - r.top;
+}, { passive: false });
+canvas.addEventListener('touchend', () => { mouse.down = false; });
+
+// ─────────────────────────────────────────────
+//  UI HELPERS
+// ─────────────────────────────────────────────
+let game = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  if (id) document.getElementById(id).classList.remove('hidden');
+}
+
+function showWaveAnnounce(text) {
+  const el = document.createElement('div');
+  el.className = 'hud-item'; // won't conflict
+  el.id = 'waveAnnounce';
+  el.className = 'waveAnnounce'; // temp
+  const div = document.createElement('div');
+  div.id = 'waveAnnounce';
+  div.style.cssText = `
+    position:absolute; top:55px; left:50%; transform:translateX(-50%);
+    font-family:'Bangers',cursive; font-size:2rem; color:#ffe600;
+    text-shadow:0 0 12px #ff6a00; z-index:25; pointer-events:none;
+    animation:fadeUpOut 2.5s forwards; white-space:nowrap;
+  `;
+  div.textContent = text;
+  document.getElementById('gameWrapper').appendChild(div);
+  setTimeout(() => div.remove(), 2600);
+}
+
+function showFloatText(sx, sy, text, color) {
+  const el = document.createElement('div');
+  el.className = 'floatText';
+  el.style.left  = sx + 'px';
+  el.style.top   = (sy + HUD_H) + 'px';
+  el.style.color = color || '#fff';
+  el.textContent = text;
+  document.getElementById('floatTexts').appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+// ─── Gun select on title ───
+let selectedGunIdx = 0;
+document.querySelectorAll('.gunBtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.gunBtn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedGunIdx = parseInt(btn.dataset.gun);
+  });
+});
+
+// ─── Buttons ───
+document.getElementById('startBtn').addEventListener('click', () => {
+  showScreen(null);
+  game = new Game();
+  game.start(selectedGunIdx);
+});
+
+document.getElementById('resumeBtn').addEventListener('click', () => {
+  if (game) { game.paused = false; showScreen(null); }
+});
+
+document.getElementById('pauseMenuBtn').addEventListener('click', () => {
+  if (game) game.running = false;
+  showScreen('titleScreen');
+});
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  showScreen(null);
+  game = new Game();
+  game.start(selectedGunIdx);
+});
+
+document.getElementById('goMenuBtn').addEventListener('click', () => {
+  showScreen('titleScreen');
+});
+
+// ─── Keyframe injection ───
+const styleEl = document.createElement('style');
+styleEl.textContent = `
+@keyframes fadeUpOut {
+  0% { opacity:0; transform:translateX(-50%) translateY(10px); }
+  20% { opacity:1; transform:translateX(-50%) translateY(0); }
+  70% { opacity:1; }
+  100% { opacity:0; transform:translateX(-50%) translateY(-30px); }
+}
+`;
+document.head.appendChild(styleEl);
+
+// Show title on load
+showScreen('titleScreen');
+</script>
+</body>
+</html>
